@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Kindred demo — frontend. A serverless (zip-packaged) Lambda function behind
+  its own public API Gateway. The auth service and backend URLs are supplied
+  manually at deploy time (from the other two stacks' CloudFormation outputs).
+
+Parameters:
+  SecretKey:
+    Type: String
+    Default: "kindred-demo-secret-change-before-production-use!!"
+    Description: >
+      Shared key — must match the value used by the auth-service stack
+      (used to sign the browser session cookie).
+    MinLength: 32
+    NoEcho: true
+
+  AuthServiceUrl:
+    # Supply this with the auth-service stack's "AuthServiceUrl" output,
+    # WITHOUT a trailing slash.
+    Type: String
+    Description: Base URL of the deployed auth service (no trailing slash).
+    AllowedPattern: "^https?://.+[^/]$"
+    ConstraintDescription: Must be an http(s) URL with no trailing slash.
+
+  BackendUrl:
+    # Supply this with the backend stack's "BackendUrl" output,
+    # WITHOUT a trailing slash.
+    Type: String
+    Description: Base URL of the deployed backend API (no trailing slash).
+    AllowedPattern: "^https?://.+[^/]$"
+    ConstraintDescription: Must be an http(s) URL with no trailing slash.
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: python3.14
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        KINDRED_ENV: production
+        KINDRED_SECRET_KEY: !Ref SecretKey
+        KINDRED_SEED_DEMO: "1"
+
+Resources:
+
+  FrontendFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: kindred-frontend
+      CodeUri: .
+      Handler: frontend.main.handler
+      Environment:
+        Variables:
+          AUTH_SERVICE_URL: !Ref AuthServiceUrl
+          BACKEND_URL: !Ref BackendUrl
+      Events:
+        Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrontendApi
+            Path: /{proxy+}
+            Method: ANY
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrontendApi
+            Path: /
+            Method: ANY
+
+  # HTTP API with the implicit "$default" stage: served at the domain root with
+  # NO stage segment in the path, so the app's root-relative URLs (/login,
+  # /static, /pairs, redirects) work without any code changes.
+  FrontendApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+
+Outputs:
+  FrontendUrl:
+    Description: Public URL for the Kindred demo app — open this in a browser.
+    Value: !Sub "https://${FrontendApi}.execute-api.${AWS::Region}.amazonaws.com/"

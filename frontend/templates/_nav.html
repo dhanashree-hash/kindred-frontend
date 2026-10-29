@@ -1,0 +1,19 @@
+{% from "_macros.html" import icon %}
+{% macro tab(href, key, label, icon_name, dot=false, count=0) %}
+<a href="{{ href }}" {% if active == key %}aria-current="page"{% endif %} class="flex min-h-[44px] flex-col items-center gap-1 rounded-xl text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-dark {{ 'text-accent-dark' if active == key else 'text-muted' }}">
+  <span class="relative flex h-[34px] w-[60px] items-center justify-center rounded-full transition {{ 'bg-accent-soft' if active == key }}">
+    {{ icon(icon_name, 22) }}
+    {% if dot %}<span class="absolute right-3.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose"><span class="sr-only">New request</span></span>{% endif %}
+    {% if count %}<span class="absolute right-2.5 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-accent px-1 text-[11px] font-bold leading-none text-white">{{ count }}</span>{% endif %}
+  </span>
+  {{ label }}
+</a>
+{% endmacro %}
+<nav id="tabbar"{% if oob %} hx-swap-oob="true"{% endif %} aria-label="Main" class="fixed inset-x-0 bottom-0 z-40 border-t border-[#EEEAF6] bg-white">
+  <div class="mx-auto grid max-w-xl grid-cols-4 px-2 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
+    {{ tab("/", "discover", "Discover", "search") }}
+    {{ tab("/pairs", "pairs", "Pairs", "people", dot=nav.incoming > 0) }}
+    {{ tab("/schedule", "schedule", "Schedule", "calendar-dots", count=nav.bookings) }}
+    {{ tab("/profile", "profile", "Profile", "person") }}
+  </div>
+</nav>

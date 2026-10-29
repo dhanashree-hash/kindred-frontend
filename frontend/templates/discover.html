@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Discover · Kindred{% endblock %}
+{% block content %}
+<section class="flex flex-col gap-[18px]">
+  <header class="flex flex-col gap-1.5">
+    {% if user.location %}
+    <div class="flex items-center gap-1.5 text-sm text-muted">{{ icon("pin", 15) }} {{ user.location }}</div>
+    {% endif %}
+    <h1 class="font-display text-[30px] font-medium leading-[1.22] tracking-[-0.01em]">Find a workshop near you</h1>
+  </header>
+
+  <form id="filters" action="/" method="get" class="flex flex-col gap-[18px]"
+        hx-get="/" hx-target="#workshop-list" hx-swap="innerHTML" hx-push-url="true" hx-sync="this:replace"
+        hx-trigger="change, input from:#q delay:300ms, submit">
+    <input type="checkbox" id="filters-toggle" class="peer sr-only" aria-label="Show filters" {% if filters.any_toggle %}checked{% endif %}>
+
+    <div class="flex items-center gap-3">
+      <label class="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#E4DEF0] bg-white px-[18px] text-muted focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+        {{ icon("search", 20) }}
+        <input id="q" name="q" type="search" value="{{ filters.q }}" autocomplete="off"
+               aria-label="Search medium or area" placeholder="Search medium or area"
+               class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-[#7A7390]">
+      </label>
+      <label for="filters-toggle" aria-label="Filters"
+             class="relative flex h-[52px] w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-white transition hover:bg-accent-dark active:scale-95">
+        {{ icon("filter", 22) }}
+        {% if filters.any_toggle %}<span aria-hidden="true" class="absolute right-2.5 top-2.5 h-[9px] w-[9px] rounded-full border-2 border-accent bg-[#FF8FB5]"></span>{% endif %}
+      </label>
+    </div>
+
+    <div class="hidden rounded-[22px] border border-line bg-white p-4 peer-checked:block">
+      <div class="eyebrow mb-3 text-muted">REFINE</div>
+      <div class="flex flex-wrap gap-2">
+        {% for key, label, on in [("cheap", "Under $30", filters.cheap), ("evening", "Evenings", filters.evening), ("open", "Spots open", filters.open_only)] %}
+        <label>
+          <input type="checkbox" name="{{ key }}" value="1" class="peer sr-only" {% if on %}checked{% endif %}>
+          <span class="flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E4DEF0] bg-white px-3.5 text-sm font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-dark peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-dark">
+            {{ label }}
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div role="radiogroup" aria-label="Medium" class="-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]">
+      {% for m in [""] + mediums %}
+      <label class="shrink-0">
+        <input type="radio" name="medium" value="{{ m }}" class="peer sr-only" {% if filters.medium.casefold() == m.casefold() %}checked{% endif %}>
+        <span class="flex h-[42px] cursor-pointer items-center gap-2 rounded-full border border-[#E4DEF0] bg-white px-[18px] text-[15px] font-semibold peer-checked:border-accent peer-checked:bg-accent peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-dark">
+          {% if m %}<span aria-hidden="true" class="h-[9px] w-[9px] rounded-full" style="background: {{ medium_style(m).dot }}"></span>{% endif %}
+          {{ m or "All" }}
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </form>
+
+  <div id="workshop-list" class="flex flex-col gap-[18px]">
+    {% include "_workshop_list.html" %}
+  </div>
+</section>
+{% endblock %}

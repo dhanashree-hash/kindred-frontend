@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, csrf, field_error with context %}
+{% block title %}Profile · Kindred{% endblock %}
+{% block content %}
+<section class="flex flex-col gap-[18px]">
+  <div class="flex flex-col gap-1.5">
+    <div class="text-sm text-muted">Signed in as {{ user.email }}</div>
+    <h1 class="font-display text-[30px] font-medium leading-[1.2]">Your profile</h1>
+  </div>
+
+  <div class="card flex flex-col gap-3.5">
+    <div class="eyebrow flex items-center gap-2 text-accent-dark">{{ icon("shield", 16) }} WHAT OTHERS SEE</div>
+    <div class="flex items-center gap-3.5">
+      <img src="{{ me.avatar_url }}" alt="" class="h-14 w-14 rounded-full">
+      <div>
+        <div class="text-lg font-semibold">{{ me.alias }}</div>
+        <div class="text-sm text-muted">Your alias and avatar, until you accept a pair request.</div>
+      </div>
+    </div>
+    <ul class="flex flex-col gap-1.5 text-sm text-body">
+      <li class="flex gap-2">{{ icon("unlock", 15, "mt-0.5 text-accent") }} After you both accept: your name and photo, only to each other.</li>
+      <li class="flex gap-2">{{ icon("lock", 15, "mt-0.5 text-accent") }} Never shared: your email, your location and your bio.</li>
+    </ul>
+  </div>
+
+  <form method="post" action="/profile" class="flex flex-col gap-4" novalidate>
+    {{ csrf() }}
+    <div>
+      <label class="label" for="display_name">Name</label>
+      <input class="field" id="display_name" name="display_name" value="{{ form.display_name }}" maxlength="80" required autocomplete="name">
+      {{ field_error(errors, "display_name") }}
+    </div>
+    <div>
+      <label class="label" for="photo_url">Photo link</label>
+      <input class="field" id="photo_url" name="photo_url" value="{{ form.photo_url }}" maxlength="500" inputmode="url" placeholder="https://…" autocomplete="off">
+      <p class="mt-1.5 text-[13px] text-muted">Only shown to people you've paired with. Leave empty to show your initials.</p>
+      {{ field_error(errors, "photo_url") }}
+    </div>
+    <div>
+      <label class="label" for="location">Where you are</label>
+      <input class="field" id="location" name="location" value="{{ form.location }}" maxlength="120" placeholder="Neighborhood, City" autocomplete="off">
+      <p class="mt-1.5 text-[13px] text-muted">Only used to personalize your Discover page. Never shown to anyone else.</p>
+      {{ field_error(errors, "location") }}
+    </div>
+    <div>
+      <label class="label" for="bio">Bio</label>
+      <textarea class="field !h-24 py-3" id="bio" name="bio" maxlength="500">{{ form.bio }}</textarea>
+      {{ field_error(errors, "bio") }}
+    </div>
+    <fieldset>
+      <legend class="label">Interests</legend>
+      <div class="flex flex-wrap gap-2">
+        {% for m in mediums %}
+        <label>
+          <input type="checkbox" name="interests" value="{{ m }}" class="peer sr-only" {% if m in form.interests %}checked{% endif %}>
+          <span class="flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E4DEF0] bg-white px-3.5 text-sm font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-dark peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-dark">
+            <span aria-hidden="true" class="h-2 w-2 rounded-full" style="background: {{ medium_style(m).dot }}"></span>{{ m }}
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="mt-1.5 text-[13px] text-muted">You'll be matched with neighbors who like the same media.</p>
+    </fieldset>
+    <button class="btn-primary">Save profile</button>
+  </form>
+
+  <form method="post" action="/logout">
+    {{ csrf() }}
+    <button class="btn-ghost w-full">Sign out</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Kindred{% endblock %}
+{% block content %}
+<section class="flex flex-col items-center gap-3 pt-16 text-center">
+  <h1 class="font-display text-3xl font-medium">{{ title }}</h1>
+  <p class="text-muted">{{ detail if detail is string else "" }}</p>
+  <a class="btn-primary mt-3" href="/">Back to Discover</a>
+</section>
+{% endblock %}

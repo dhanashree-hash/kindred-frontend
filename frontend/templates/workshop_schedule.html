@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, csrf with context %}
+{% block title %}Schedule · Kindred{% endblock %}
+{% block content %}
+<form method="post" action="/bookings" class="flex flex-col gap-[18px]">
+  {{ csrf() }}
+  {% if pair_id %}<input type="hidden" name="pair" value="{{ pair_id }}">{% endif %}
+
+  <div>
+    <a href="{{ '/pairs?workshop=' ~ workshop.id if pair_id else '/' }}" class="back">{{ icon("back", 18) }} Back</a>
+    <h1 class="mb-1.5 mt-1 font-display text-[30px] font-medium leading-[1.2]">Schedule your session</h1>
+    <div class="text-[15px] text-muted">{{ workshop.title }} · {{ workshop.studio }}</div>
+  </div>
+
+  {% if partner %}
+  <div class="flex flex-col gap-3 rounded-[28px] border border-rose-line bg-rose-soft px-5 py-[18px]">
+    <div class="eyebrow flex items-center gap-2 text-rose-ink">{{ icon("people", 16) }} ATTENDING AS A PAIR</div>
+    <div class="flex items-center gap-3.5">
+      {{ avatar(partner, 60) }}
+      <div class="flex-1">
+        <div class="text-lg font-semibold">You + {{ partner.name }}</div>
+        <div class="text-[15px] text-[#5D5672]">You both accepted, so names and photos are now visible to each other.</div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="flex flex-col gap-3 rounded-[28px] border border-accent-mid bg-accent-soft px-5 py-[18px]">
+    <div class="eyebrow flex items-center gap-2 text-accent-dark">{{ icon("person", 16) }} ATTENDING SOLO</div>
+    <div class="flex items-center gap-3.5">
+      <span aria-hidden="true" class="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full bg-white text-accent-dark">{{ icon("person", 28) }}</span>
+      <div class="flex-1">
+        <div class="text-lg font-semibold">Just you</div>
+        <div class="text-[15px] text-[#5D5672]">You can invite a pair anytime before the session</div>
+      </div>
+    </div>
+    <a href="/pairs?workshop={{ workshop.id }}" class="btn-link self-start !min-h-10">{{ icon("shield", 16) }} Find a pair instead</a>
+  </div>
+  {% endif %}
+
+  {% if existing %}
+  <p class="rounded-2xl bg-white px-4 py-3 text-sm text-body ring-1 ring-line">
+    You're already booked for {{ existing.session.starts_at|when }}. Confirming will move your booking.
+  </p>
+  {% endif %}
+
+  <div id="picker" class="flex flex-col gap-[18px]">
+    {% include "_picker.html" %}
+  </div>
+
+  <div class="sticky bottom-24 -mx-5 bg-gradient-to-t from-[#FBFAFE] via-[#FBFAFE] to-transparent px-5 pb-1 pt-4">
+    <button class="btn-primary h-[58px] w-full !text-lg shadow-[0_6px_18px_rgba(80,50,160,.25)]" {% if not times %}disabled{% endif %}>
+      {{ icon("calendar", 20) }} Confirm booking
+    </button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% from "_macros.html" import icon %}
+{% if not dates %}
+<div class="rounded-[28px] border border-dashed border-[#DCD3F0] bg-white px-5 py-9 text-center text-muted">
+  There are no upcoming sessions for this workshop yet.
+</div>
+{% else %}
+<div class="flex flex-col gap-3">
+  <div class="text-base font-medium text-body">Choose a date</div>
+  <div role="group" aria-label="Session dates" class="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 pt-0.5 [scrollbar-width:none]">
+    {% for d in dates %}
+    <button type="button" aria-pressed="{{ 'true' if d.selected else 'false' }}" aria-label="{{ d.aria }}{{ ', full' if d.full }}"
+            hx-get="/workshops/{{ workshop.id }}/picker" hx-vals='{"date": "{{ d.value }}"}' hx-include="[name=pair]"
+            hx-target="#picker" hx-swap="innerHTML" {% if d.full and not d.selected %}disabled{% endif %}
+            class="flex h-[86px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-dark
+                   {{ 'border-accent bg-accent text-white' if d.selected else ('border-[#F1EEF6] bg-white text-[#8B849C]' if d.full else 'border-[#E4DEF0] bg-white text-ink hover:bg-[#FAF8FE]') }}">
+      <span class="text-[13px]">{{ d.dow }}</span>
+      <span class="font-display text-[22px] font-medium">{{ d.num }}</span>
+    </button>
+    {% endfor %}
+  </div>
+</div>
+
+<div role="radiogroup" aria-label="Pick a time" class="flex flex-col gap-3">
+  <div class="text-base font-medium text-body">Pick a time <span class="font-normal text-muted">· {{ day_label }}</span></div>
+  {% for r in times %}
+  {% set s = r.session %}
+  <label class="block {{ 'cursor-pointer' if r.ok else 'cursor-not-allowed opacity-60' }}">
+    <input type="radio" name="session_id" value="{{ s.id }}" class="peer sr-only" required
+           {% if r.session.id == selected_id %}checked{% endif %} {% if not r.ok %}disabled{% endif %}>
+    <span class="flex min-h-[82px] items-center gap-3 rounded-[30px] border-[1.5px] border-line bg-white px-5 py-3.5 transition peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-dark">
+      <span class="flex flex-1 flex-col gap-0.5">
+        <span class="font-display text-[19px] font-medium">{{ s.starts_at|time }}</span>
+        <span class="text-[15px] text-muted">{{ s.label or "Workshop session" }}</span>
+      </span>
+      {% if not r.ok %}
+      <span class="rounded-[10px] bg-[#F1EEF8] px-2.5 py-1 text-[13px] font-semibold text-muted">{{ "Full" if r.left <= 0 else "Needs 2 spots" }}</span>
+      {% else %}
+      <span class="text-[13px] font-medium text-muted">{{ r.left }} spot{{ "s" if r.left != 1 }} left</span>
+      {% endif %}
+    </span>
+  </label>
+  {% endfor %}
+</div>
+{% endif %}

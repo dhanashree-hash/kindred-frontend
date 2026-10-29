@@ -1,0 +1,109 @@
+{% from "_macros.html" import icon, avatar, csrf with context %}
+{% set focus_id = page.focus.id if page.focus else "" %}
+
+{% if page.incoming %}
+{% for i in page.incoming %}
+<div class="flex flex-col gap-3.5 rounded-[28px] border border-rose-line bg-rose-soft px-5 pb-5 pt-[18px]">
+  <div class="eyebrow flex items-center gap-2 text-rose-ink">{{ icon("sparkle", 17) }} INCOMING REQUEST</div>
+  <div class="flex items-start gap-3.5">
+    {{ avatar(i.profile, 56) }}
+    <div class="flex flex-1 flex-col gap-0.5">
+      <div class="text-lg font-semibold">{{ i.profile.alias }}</div>
+      <div class="text-[15px] text-body">for {{ i.workshop.title }} · {{ i.when }}</div>
+      {% if i.request.message %}
+      <div class="mt-2.5 rounded-[20px] bg-white px-4 py-3 text-[15px]">&ldquo;{{ i.request.message }}&rdquo;</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="flex gap-2.5">
+    <form class="flex-1" method="post" action="/pair-requests/{{ i.request.id }}/accept" hx-post="/pair-requests/{{ i.request.id }}/accept" hx-target="#pairs-content" hx-swap="innerHTML">
+      {{ csrf() }}<input type="hidden" name="focus" value="{{ focus_id }}">
+      <button class="btn-rose w-full">Accept &amp; reveal</button>
+    </form>
+    <form class="flex-1" method="post" action="/pair-requests/{{ i.request.id }}/decline" hx-post="/pair-requests/{{ i.request.id }}/decline" hx-target="#pairs-content" hx-swap="innerHTML">
+      {{ csrf() }}<input type="hidden" name="focus" value="{{ focus_id }}">
+      <button class="btn w-full border border-[#F0D6E0] bg-white text-ink hover:bg-white/70">Not now</button>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if page.paired %}
+<div class="text-base font-medium text-body">Your pairs</div>
+{% for p in page.paired %}
+<article class="card flex flex-col gap-3.5 !border-[#CDEBD6]">
+  <div class="flex items-center gap-3.5">
+    {{ avatar(p.profile, 56) }}
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center justify-between gap-2">
+        <div class="truncate text-lg font-semibold">{{ p.profile.name }}</div>
+        <span class="shrink-0 rounded-[10px] bg-leaf-soft px-2.5 py-1 text-[13px] font-semibold text-leaf-ink">Paired</span>
+      </div>
+      <div class="text-sm text-muted">Formerly {{ p.profile.alias }}</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-2 rounded-[14px] bg-leaf-soft px-3 py-2 text-sm text-leaf-ink">
+    {{ icon("unlock", 16) }} You both accepted. Identities revealed.
+  </div>
+  <a href="/workshops/{{ p.workshop.id }}/schedule?pair={{ p.request_id }}" class="btn-primary">
+    {{ icon("calendar", 18) }} Book {{ p.workshop.title }} together
+  </a>
+</article>
+{% endfor %}
+{% endif %}
+
+<div class="flex items-center justify-between gap-3">
+  <div class="text-base font-medium text-body">
+    {{ "Neighbors interested in this workshop" if page.focus else "Neighbors interested in the same workshops" }}
+  </div>
+  {% if page.focus %}<a href="/pairs" class="btn-link !min-h-10 text-sm">Show all</a>{% endif %}
+</div>
+
+{% for n in page.neighbors %}
+<article id="nb-{{ n.profile.handle }}" class="card flex flex-col gap-3.5">
+  <div class="flex items-start gap-3.5">
+    {{ avatar(n.profile, 56) }}
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="truncate text-lg font-semibold">{{ n.profile.alias }}</h3>
+        <span class="inline-flex shrink-0 items-center gap-1 rounded-[10px] bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-dark">{{ icon("lock", 12) }} Hidden</span>
+      </div>
+      <div class="mt-1 text-[15px] text-[#2E2843]">Interested in {{ n.workshop.title }}</div>
+      {% if n.other_titles %}
+      <div class="mt-0.5 text-[13px] text-muted">+ {{ n.other_titles|length }} more workshop{{ "s" if n.other_titles|length != 1 }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if n.state == "none" %}
+  <form method="post" action="/pair-requests" hx-post="/pair-requests" hx-target="#pairs-content" hx-swap="innerHTML" class="flex flex-col gap-2.5">
+    {{ csrf() }}
+    <input type="hidden" name="handle" value="{{ n.profile.handle }}">
+    <input type="hidden" name="workshop_id" value="{{ n.workshop.id }}">
+    <input type="hidden" name="focus" value="{{ focus_id }}">
+    <label class="sr-only" for="msg-{{ n.profile.handle }}">Message to {{ n.profile.alias }}</label>
+    <input id="msg-{{ n.profile.handle }}" name="message" maxlength="280" autocomplete="off" class="field !h-11 !text-[15px]"
+           placeholder="Add a short note (optional)">
+    <p class="text-[13px] text-muted">They'll see your alias and this note. Keep your name and contact details out of it.</p>
+    <button class="btn-primary">{{ icon("send", 18) }} Send pairing request</button>
+  </form>
+  {% else %}
+  <div role="status" class="flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-accent-soft px-4 text-[15px] font-semibold text-accent-dark">
+    <span aria-hidden="true" class="h-2 w-2 rounded-full bg-accent" style="animation: pulseDot 1s ease infinite"></span>
+    Request sent · waiting for {{ n.profile.alias }}
+  </div>
+  <form method="post" action="/pair-requests/{{ n.request_id }}/withdraw" hx-post="/pair-requests/{{ n.request_id }}/withdraw" hx-target="#pairs-content" hx-swap="innerHTML" class="text-center">
+    {{ csrf() }}<input type="hidden" name="focus" value="{{ focus_id }}">
+    <button class="btn-link !min-h-10 text-sm text-muted">Withdraw request</button>
+  </form>
+  {% endif %}
+</article>
+{% else %}
+<div class="rounded-[28px] border border-dashed border-[#DCD3F0] bg-white px-5 py-9 text-center">
+  <div class="font-display text-lg font-medium">No neighbors to pair with yet</div>
+  <p class="mt-1.5 text-muted">Add the media you like on your <a class="font-semibold text-accent-dark underline" href="/profile">profile</a> and check back soon.</p>
+</div>
+{% endfor %}
+
+{% if oob %}{% include "_toast.html" %}{% include "_nav.html" %}{% endif %}

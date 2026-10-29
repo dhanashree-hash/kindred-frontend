@@ -1,0 +1,36 @@
+{% from "_macros.html" import icon, avatar, csrf with context %}
+{% for r in rows %}
+{% set b = r.booking %}
+<article class="card flex items-start gap-4 !p-[18px]">
+  <div class="flex w-[62px] shrink-0 flex-col items-center rounded-[20px] bg-accent-soft py-2.5 text-accent-dark">
+    <span class="text-[13px] font-semibold">{{ r.session.starts_at.strftime("%a") }}</span>
+    <span class="font-display text-2xl font-medium text-ink">{{ r.session.starts_at.day }}</span>
+  </div>
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <h2 class="font-display text-[17px] font-medium leading-[1.3]">{{ r.workshop.title }}</h2>
+    <div class="text-sm text-muted">{{ r.workshop.studio }} · {{ r.session.starts_at|time }}</div>
+    <div class="mt-1.5 flex flex-wrap items-center gap-2">
+      {% if r.partner %}
+      <span class="inline-flex items-center gap-1.5 rounded-[10px] bg-rose-soft py-1 pl-1 pr-2.5 text-[13px] font-semibold text-rose-ink">
+        {{ avatar(r.partner, 20) }} With {{ r.partner.label }}
+      </span>
+      {% else %}
+      <span class="rounded-[10px] bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-dark">Solo</span>
+      {% endif %}
+      <form method="post" action="/bookings/{{ b.id }}/cancel" hx-post="/bookings/{{ b.id }}/cancel" hx-target="#schedule-list" hx-swap="innerHTML"
+            hx-confirm="Cancel your spot in {{ r.workshop.title }}?" class="ml-auto">
+        {{ csrf() }}
+        <button class="min-h-[44px] rounded-lg px-1 text-sm font-semibold text-rose-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-dark">Cancel</button>
+      </form>
+    </div>
+  </div>
+</article>
+{% else %}
+<div class="flex flex-col items-center gap-2.5 rounded-[28px] border border-dashed border-[#DCD3F0] bg-white px-6 py-10 text-center">
+  <div aria-hidden="true" class="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent-dark">{{ icon("calendar", 28) }}</div>
+  <div class="mt-1 font-display text-[19px] font-medium">Nothing booked yet</div>
+  <div class="text-muted">Pick a workshop and go solo, or pair up with a neighbor first.</div>
+  <a href="/" class="btn-primary mt-2 !h-12">Browse workshops</a>
+</div>
+{% endfor %}
+{% if oob %}{% include "_toast.html" %}{% include "_nav.html" %}{% endif %}

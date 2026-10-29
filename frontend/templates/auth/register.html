@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, field_error with context %}
+{% block title %}Join · Kindred{% endblock %}
+{% block content %}
+<section class="flex flex-col gap-6 pt-8">
+  <header class="flex flex-col gap-2">
+    <div class="font-display text-2xl font-semibold text-accent-dark">Kindred</div>
+    <h1 class="font-display text-[30px] font-medium leading-[1.2]">Join your neighbors</h1>
+    <p class="flex items-start gap-2 text-[15px] text-muted">{{ icon("shield", 17, "mt-0.5 text-accent") }} Others only see an alias until you both accept a pair request. Your email and location are never shared.</p>
+  </header>
+  <form method="post" action="/register" class="flex flex-col gap-4" novalidate>
+    {{ csrf() }}
+    <div><label class="label" for="display_name">Name</label><input class="field" id="display_name" name="display_name" value="{{ form.display_name }}" maxlength="80" required autocomplete="name">{{ field_error(errors, "display_name") }}</div>
+    <div><label class="label" for="email">Email</label><input class="field" id="email" name="email" type="email" value="{{ form.email }}" required autocomplete="email">{{ field_error(errors, "email") }}</div>
+    <div><label class="label" for="password">Password</label><input class="field" id="password" name="password" type="password" minlength="8" required autocomplete="new-password">{{ field_error(errors, "password") }}</div>
+    <div><label class="label" for="location">Where you are <span class="font-normal text-muted">(optional)</span></label><input class="field" id="location" name="location" value="{{ form.location }}" maxlength="120" placeholder="Neighborhood, City" autocomplete="off">{{ field_error(errors, "location") }}</div>
+    <fieldset>
+      <legend class="label">What would you like to try?</legend>
+      <div class="flex flex-wrap gap-2">
+        {% for m in mediums %}
+        <label>
+          <input type="checkbox" name="interests" value="{{ m }}" class="peer sr-only" {% if form.interests and m in form.interests %}checked{% endif %}>
+          <span class="flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E4DEF0] bg-white px-3.5 text-sm font-semibold peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent-dark peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-dark">
+            <span aria-hidden="true" class="h-2 w-2 rounded-full" style="background: {{ medium_style(m).dot }}"></span>{{ m }}
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button class="btn-primary mt-1">Create account</button>
+  </form>
+  <p class="text-center text-[15px] text-muted">Already have an account? <a class="font-semibold text-accent-dark underline" href="/login">Sign in</a></p>
+</section>
+{% endblock %}

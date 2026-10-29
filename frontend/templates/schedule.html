@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Schedule · Kindred{% endblock %}
+{% block content %}
+<section class="flex flex-col gap-[18px]">
+  <div class="flex flex-col gap-1.5">
+    <div class="text-sm text-muted">Coming up</div>
+    <h1 class="font-display text-[30px] font-medium leading-[1.2]">Your schedule</h1>
+  </div>
+  <div id="schedule-list" class="flex flex-col gap-[18px]">
+    {% include "_schedule_list.html" %}
+  </div>
+</section>
+{% endblock %}

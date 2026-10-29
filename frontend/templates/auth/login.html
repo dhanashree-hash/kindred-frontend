@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf with context %}
+{% block title %}Sign in · Kindred{% endblock %}
+{% block content %}
+<section class="flex flex-col gap-6 pt-10">
+  <header class="flex flex-col gap-2">
+    <div class="font-display text-2xl font-semibold text-accent-dark">Kindred</div>
+    <h1 class="font-display text-[30px] font-medium leading-[1.2]">Welcome back</h1>
+    <p class="text-muted">Find workshops near you and someone to share them with.</p>
+  </header>
+  {% if error %}<p role="alert" class="rounded-2xl bg-rose-soft px-4 py-3 text-sm font-medium text-rose-ink">{{ error }}</p>{% endif %}
+  {% if personas %}
+  <div class="flex flex-col gap-3 rounded-2xl border border-accent-soft bg-accent-wash px-4 py-4">
+    <p class="text-sm font-semibold text-accent-dark">Quick demo sign in — no password needed</p>
+    <div class="flex flex-col gap-2">
+      {% for persona in personas %}
+      <form method="post" action="/demo-login">
+        {{ csrf() }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <input type="hidden" name="email" value="{{ persona.email }}">
+        <button class="flex w-full items-center justify-between rounded-xl border border-accent-soft bg-white px-4 py-3 text-left transition hover:border-accent-dark">
+          <span class="flex flex-col">
+            <span class="font-medium text-ink">{{ persona.name }}</span>
+            <span class="text-xs text-muted">{{ persona.role }}</span>
+          </span>
+          <span class="text-sm font-semibold text-accent-dark">Sign in →</span>
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+    <span class="h-px flex-1 bg-accent-soft"></span>or use a password<span class="h-px flex-1 bg-accent-soft"></span>
+  </div>
+  {% endif %}
+  <form method="post" action="/login" class="flex flex-col gap-4">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div><label class="label" for="email">Email</label><input class="field" id="email" name="email" type="email" value="{{ email }}" required autocomplete="email" autofocus></div>
+    <div><label class="label" for="password">Password</label><input class="field" id="password" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn-primary mt-1">Sign in</button>
+  </form>
+  <p class="text-center text-[15px] text-muted">New here? <a class="font-semibold text-accent-dark underline" href="/register">Create an account</a></p>
+</section>
+{% endblock %}
