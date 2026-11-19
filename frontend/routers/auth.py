@@ -4,6 +4,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 
 from ..deps import LoginRequired, base_context, flash, render, templates
+from ..logging_config import get_logger
 from ..proxy import (
     auth_demo_login,
     auth_demo_personas,
@@ -14,6 +15,7 @@ from ..proxy import (
 )
 
 router = APIRouter()
+log = get_logger(__name__)
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -39,6 +41,9 @@ def _establish_session(request: Request, body: dict, next_path: str) -> Redirect
     _status, me = backend_get(request, "/api/v1/me")
     if _status == 200:
         request.session["user"] = me
+        log.info("session established", extra={"event": "login_success", "user_id": me.get("user_id")})
+    else:
+        log.error("session established but profile fetch failed", extra={"event": "login_profile_failed", "upstream_status": _status})
     return RedirectResponse(next_path, status_code=303)
 
 
@@ -47,6 +52,7 @@ def demo_login(request: Request, email: str = Form(""), next: str = Form("/")):
     """Passwordless sign-in for a pre-seeded demo account."""
     status, body = auth_demo_login(email.strip().lower())
     if status != 200:
+        log.warning("demo login failed", extra={"event": "demo_login_failed", "upstream_status": status})
         return render(
             request, None, "auth/login.html", status_code=400,
             next=safe_next(next), email="", personas=auth_demo_personas(),
@@ -64,6 +70,7 @@ def login(
 ):
     status, body = auth_login(email.strip().lower(), password)
     if status != 200:
+        log.warning("password login failed", extra={"event": "login_failed", "upstream_status": status})
         return render(
             request, None, "auth/login.html", status_code=400,
             next=safe_next(next), email=email,
@@ -76,6 +83,9 @@ def login(
     _status, me = backend_get(request, "/api/v1/me")
     if _status == 200:
         request.session["user"] = me
+        log.info("session established", extra={"event": "login_success", "user_id": me.get("user_id")})
+    else:
+        log.error("session established but profile fetch failed", extra={"event": "login_profile_failed", "upstream_status": _status})
     return RedirectResponse(safe_next(next), status_code=303)
 
 
@@ -89,6 +99,7 @@ def register_page(request: Request):
                          headers={"Authorization": "Bearer dummy"}, timeout=3.0)
         mediums = resp.json() if resp.status_code == 200 else []
     except Exception:
+        log.error("could not load mediums for registration page", exc_info=True, extra={"event": "register_mediums_failed"})
         mediums = []
     return render(request, None, "auth/register.html", form={}, errors={}, mediums=mediums)
 
@@ -117,6 +128,7 @@ def register(
         errors["location"] = "Keep it under 120 characters."
 
     if errors:
+        log.warning("registration validation failed", extra={"event": "register_invalid", "fields": sorted(errors)})
         form = dict(email=email, display_name=display_name, location=location, interests=interests)
         return render(request, None, "auth/register.html", status_code=400, form=form, errors=errors, mediums=[])
 
@@ -125,10 +137,12 @@ def register(
         "display_name": display_name, "location": location, "interests": interests,
     })
     if status == 409:
+        log.warning("registration rejected: account exists", extra={"event": "register_conflict"})
         errors["email"] = "That email can't be used. Try signing in instead."
         form = dict(email=email, display_name=display_name, location=location, interests=interests)
         return render(request, None, "auth/register.html", status_code=400, form=form, errors=errors, mediums=[])
     if status != 201:
+        log.error("registration failed upstream", extra={"event": "register_failed", "upstream_status": status})
         return render(request, None, "auth/register.html", status_code=400,
                       form={}, errors={"__all__": "Registration failed."}, mediums=[])
 
@@ -137,6 +151,9 @@ def register(
     _status, me = backend_get(request, "/api/v1/me")
     if _status == 200:
         request.session["user"] = me
+        log.info("registration succeeded", extra={"event": "register_success", "user_id": me.get("user_id")})
+    else:
+        log.error("registered but profile fetch failed", extra={"event": "register_profile_failed", "upstream_status": _status})
     request.session["flash"] = "Welcome to Kindred. Neighbors only ever see your alias until you both say yes."
     return RedirectResponse("/", status_code=303)
 
@@ -144,6 +161,7 @@ def register(
 @router.post("/logout")
 def logout(request: Request):
     user = request.session.get("user")
+    log.info("logout", extra={"event": "logout", "user_id": (user or {}).get("user_id")})
     if user:
         auth_revoke(user["user_id"])
     request.session.clear()

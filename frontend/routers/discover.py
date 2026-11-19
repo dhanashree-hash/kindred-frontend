@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Query, Request
 
 from ..deps import LoginRequired, get_current_user, is_htmx, render
+from ..logging_config import get_logger
 from ..proxy import backend_get
 
 router = APIRouter()
+log = get_logger(__name__)
 
 
 @router.get("/")
@@ -24,6 +26,8 @@ def discover(
     status, cards = backend_get(request, "/api/v1/workshops", params=params)
     _, mediums = backend_get(request, "/api/v1/mediums")
 
+    if status != 200:
+        log.error("workshop list unavailable", extra={"event": "discover_failed", "upstream_status": status})
     filters = {"q": q, "medium": medium, "cheap": cheap, "evening": evening, "open_only": open_only}
     fragment = (
         is_htmx(request)

@@ -2,9 +2,11 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 
 from ..deps import get_current_user, render
+from ..logging_config import get_logger
 from ..proxy import backend_get, backend_put
 
 router = APIRouter()
+log = get_logger(__name__)
 
 
 def _valid_photo(url: str) -> bool:
@@ -60,6 +62,7 @@ def save_profile(
         errors["bio"] = "Keep it under 500 characters."
 
     if errors:
+        log.warning("profile validation failed", extra={"event": "profile_invalid", "fields": sorted(errors)})
         _, mediums = backend_get(request, "/api/v1/mediums")
         _, me = backend_get(request, "/api/v1/me")
         return render(
@@ -71,9 +74,13 @@ def save_profile(
             errors=errors, active="profile",
         )
 
-    backend_put(request, f"/api/v1/me", json={
+    status, _ = backend_put(request, f"/api/v1/me", json={
         "display_name": display_name, "photo_url": photo_url,
         "location": location, "bio": bio, "interests": interests,
     })
+    if status < 400:
+        log.info("profile saved", extra={"event": "profile_saved", "user_id": user.get("user_id")})
+    else:
+        log.error("profile save failed upstream", extra={"event": "profile_save_failed", "upstream_status": status})
     request.session["flash"] = "Profile saved."
     return RedirectResponse("/profile", status_code=303)

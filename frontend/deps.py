@@ -8,7 +8,10 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 from . import config
+from .logging_config import get_logger
 from .proxy import auth_refresh
+
+log = get_logger(__name__)
 
 ICONS = {
     "pin": '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -87,6 +90,7 @@ class LoginRequired(Exception):
 
 
 def login_required_handler(request: Request, _: LoginRequired) -> Response:
+    log.info("login required, redirecting", extra={"event": "login_required", "path": request.url.path})
     if request.headers.get("hx-request"):
         return Response(status_code=204, headers={"HX-Redirect": "/login"})
     return RedirectResponse(f"/login?next={request.url.path}" if request.method == "GET" else "/login", status_code=303)
