@@ -31,6 +31,13 @@ Parameters:
     AllowedPattern: "^https?://.+[^/]$"
     ConstraintDescription: Must be an http(s) URL with no trailing slash.
 
+  EnableFaults:
+    Type: String
+    Default: "1"
+    AllowedValues: ["0", "1"]
+    Description: >
+      "1" lets requests carrying ?_fault=error|upstream|slow fail on purpose
+      (frontend/faults.py), so monitoring has problems to detect. Set to "0" to disable.
 Globals:
   Function:
     Timeout: 30
@@ -43,6 +50,7 @@ Globals:
         KINDRED_ENV: production
         KINDRED_SECRET_KEY: !Ref SecretKey
         KINDRED_SEED_DEMO: "1"
+        KINDRED_FAULTS: !Ref EnableFaults
 
 Resources:
 

@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
+from .faults import inject_fault
 from .deps import (
     LoginRequired, base_context, login_required_handler, render, templates,
 )
@@ -39,7 +40,7 @@ def create_app() -> FastAPI:
         yield
 
     app = FastAPI(
-        title="Kindred", lifespan=lifespan, dependencies=[Depends(csrf_protect)],
+        title="Kindred", lifespan=lifespan, dependencies=[Depends(inject_fault), Depends(csrf_protect)],
         docs_url=None, redoc_url=None, openapi_url=None,
     )
     app.add_middleware(StateChangeGuardMiddleware)
