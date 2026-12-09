@@ -2,7 +2,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from ..deps import flash, get_current_user, is_htmx, render, render_oob
-from ..logging_config import get_logger
+from ..logging_config import get_logger, log_funnel
 from ..proxy import backend_delete, backend_get, backend_post
 
 router = APIRouter()
@@ -25,6 +25,7 @@ def schedule_page(request: Request, workshop_id: int, pair: str = "", date: str 
     if status == 404:
         log.warning("workshop not found", extra={"event": "workshop_not_found", "workshop_id": workshop_id})
         raise HTTPException(status_code=404, detail="Workshop not found")
+    log_funnel("2_schedule", user, workshop_id=workshop_id)
     return render(request, user, "workshop_schedule.html", active="schedule", **ctx)
 
 
@@ -72,6 +73,7 @@ def confirmed(request: Request, booking_id: int):
     if status == 404:
         log.warning("booking not found", extra={"event": "booking_not_found", "booking_id": booking_id})
         raise HTTPException(status_code=404, detail="Booking not found")
+    log_funnel("3_confirm", user, booking_id=booking_id)
     return render(request, user, "confirmed.html", active="schedule", **body)
 
 

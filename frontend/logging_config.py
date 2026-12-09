@@ -57,3 +57,19 @@ def get_logger(name: str) -> logging.Logger:
     """`get_logger(__name__)` yields a child of the configured `kindred` logger."""
     short = name.split(".", 1)[1] if name.startswith("frontend.") else name
     return logging.getLogger(f"{LOGGER_NAME}.{short}")
+
+
+FUNNEL_STEPS = ("1_discover", "2_schedule", "3_confirm")
+
+
+def log_funnel(step: str, user: dict, **fields) -> None:
+    """Emit one funnel record: event="funnel", funnel_step, user_id.
+
+    Plain structured logging, so any log backend (Dynatrace, CloudWatch, Datadog...)
+    can build the Discover -> Schedule -> Confirm funnel from it. Count distinct
+    user_id per step; a page refresh repeats the record but not the user.
+    """
+    assert step in FUNNEL_STEPS, step
+    get_logger("funnel").info(
+        "funnel step", extra={"event": "funnel", "funnel_step": step, "user_id": user.get("user_id"), **fields}
+    )

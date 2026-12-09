@@ -318,3 +318,40 @@ def test_avatar_is_proxied_from_backend(jane):
 
 def test_invalid_avatar_returns_404(jane):
     assert jane.get("/avatar/not-a-handle.svg").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Funnel logging: Discover -> Schedule -> Confirm
+# ---------------------------------------------------------------------------
+def _funnel_records(fn):
+    import logging
+
+    records = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record):
+            if getattr(record, "event", None) == "funnel":
+                records.append(record)
+
+    handler = _Capture()
+    logger = logging.getLogger("kindred")
+    logger.addHandler(handler)
+    try:
+        fn()
+    finally:
+        logger.removeHandler(handler)
+    return [(r.funnel_step, r.user_id) for r in records]
+
+
+def test_funnel_steps_are_logged_per_page(jane):
+    assert _funnel_records(lambda: jane.get("/")) == [("1_discover", 1)]
+    assert _funnel_records(lambda: jane.get("/workshops/1/schedule")) == [("2_schedule", 1)]
+    assert _funnel_records(lambda: jane.get("/bookings/42")) == [("3_confirm", 1)]
+
+
+def test_funnel_ignores_htmx_fragments_and_other_pages(jane):
+    def run():
+        jane.get("/?q=watercolor", headers={"HX-Request": "true", "HX-Target": "workshop-list"})
+        jane.get("/pairs")
+        jane.get("/profile")
+    assert _funnel_records(run) == []

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query, Request
 
 from ..deps import LoginRequired, get_current_user, is_htmx, render
-from ..logging_config import get_logger
+from ..logging_config import get_logger, log_funnel
 from ..proxy import backend_get
 
 router = APIRouter()
@@ -34,6 +34,8 @@ def discover(
         and request.headers.get("hx-target") == "workshop-list"
         and request.headers.get("hx-history-restore-request") != "true"
     )
+    if status == 200 and not fragment:
+        log_funnel("1_discover", user)
     response = render(
         request, user, "_workshop_list.html" if fragment else "discover.html",
         cards=cards or [], filters=filters, mediums=mediums or [], active="discover",
