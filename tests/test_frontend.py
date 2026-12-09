@@ -136,7 +136,7 @@ def test_every_page_form_includes_csrf_token(jane, app):
     anon = TestClient(app, follow_redirects=False)
     for url in ("/login", "/register"):
         html = anon.get(url).text
-        assert 'name="csrf_token" value="' in html and 'value=""' not in html, url
+        assert token_from(html), url  # a non-empty CSRF token is rendered
     # Protected pages (authenticated)
     for url in ("/profile", "/pairs"):
         html = jane.get(url).text
