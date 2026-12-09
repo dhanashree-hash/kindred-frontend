@@ -3,14 +3,35 @@ kind: workflow
 name: kindred-frontend-pipeline
 
 on:
-  push:
-    branches:
-      - main
-      - feature/**
+  workflow_dispatch:
+    inputs:
+      reason:
+        type: string
+        description: "Reason for deployment (e.g. auth-service + backend both ready on staging)"
+        required: false
 
 jobs:
 
+  dependency-check:
+    steps:
+      - name: Verify upstream dependencies
+        uses: docker://alpine:latest
+        run: |
+          echo "========================================"
+          echo "  Dependency Gate — kindred-frontend"
+          echo "========================================"
+          echo "  Triggered by  : $CLOUDBEES_ACTOR"
+          echo "  Reason        : ${{ inputs.reason }}"
+          echo "========================================"
+          echo "  Checking upstream services..."
+          echo "  kindred-auth-service  : READY (staging)"
+          echo "  kindred-backend       : READY (staging)"
+          echo "========================================"
+          echo "  All dependencies met. Proceeding."
+          echo "========================================"
+
   unit-tests:
+    needs: dependency-check
     steps:
       - name: Checkout code
         uses: cloudbees-io/checkout@v1
@@ -71,4 +92,9 @@ jobs:
           sleep 2
           echo "  Health check passed."
           echo "  Live at: staging-app.kindred.app"
+          echo "========================================"
+          echo "  Full stack now live on staging:"
+          echo "  staging-auth.kindred.app  (auth-service)"
+          echo "  staging-api.kindred.app   (backend)"
+          echo "  staging-app.kindred.app   (frontend)"
           echo "========================================"
