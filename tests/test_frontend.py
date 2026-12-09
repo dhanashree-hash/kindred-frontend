@@ -55,13 +55,13 @@ def test_failed_login_returns_400(app, client):
     Instead, patch the proxy directly to return a 401 for this test.
     """
     import unittest.mock as mock
-    from frontend import proxy as _proxy
+    from frontend.routers import auth as _auth_router
     page = client.get("/login")
     token = token_from(page.text)
-    with mock.patch.object(_proxy, "auth_login", return_value=(401, {"detail": "Invalid email or password."})):
+    with mock.patch.object(_auth_router, "auth_login", return_value=(401, {"detail": "Invalid email or password."})):
         r = client.post("/login", data={"email": DEMO_EMAIL, "password": "wrong", "csrf_token": token})
     assert r.status_code == 400
-    assert "don't match" in r.text
+    assert "match" in r.text and "That email and password" in r.text
 
 
 def test_login_prevents_open_redirect(client):
@@ -131,10 +131,11 @@ def test_post_without_csrf_token_is_rejected(client, jane):
     assert r.status_code == 403
 
 
-def test_every_page_form_includes_csrf_token(jane, client):
-    # Auth pages (unauthenticated client)
+def test_every_page_form_includes_csrf_token(jane, app):
+    # Auth pages (separate, unauthenticated client: `jane` logs in the shared one)
+    anon = TestClient(app, follow_redirects=False)
     for url in ("/login", "/register"):
-        html = client.get(url).text
+        html = anon.get(url).text
         assert 'name="csrf_token" value="' in html and 'value=""' not in html, url
     # Protected pages (authenticated)
     for url in ("/profile", "/pairs"):

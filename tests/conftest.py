@@ -110,6 +110,10 @@ def _setup_mocks(httpx_mock, *, logged_in: bool = True):
         json=DEMO_TOKENS, status_code=201, is_reusable=True, is_optional=True,
     )
     httpx_mock.add_response(
+        method="GET", url="http://localhost:8001/auth/demo-personas",
+        json=[], status_code=200, is_reusable=True, is_optional=True,
+    )
+    httpx_mock.add_response(
         method="POST", url="http://localhost:8001/auth/revoke",
         status_code=204, is_reusable=True, is_optional=True,
     )

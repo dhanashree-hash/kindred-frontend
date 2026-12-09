@@ -69,6 +69,14 @@ def fmt_day(dt) -> str:
     return f"{dt:%a}, {dt:%b} {dt.day}"
 
 
+def fmt_weekday(dt) -> str:
+    return f"{_parse_dt(dt):%a}"
+
+
+def fmt_daynum(dt) -> int:
+    return _parse_dt(dt).day
+
+
 def fmt_when(dt) -> str:
     dt = _parse_dt(dt)
     return f"{fmt_day(dt)}, {fmt_time(dt)}"
@@ -82,7 +90,7 @@ templates = Jinja2Templates(directory=str(config.BASE_DIR / "frontend" / "templa
 _env = templates.env
 _env.globals["ICONS"] = {k: Markup(v) for k, v in ICONS.items()}
 _env.globals["medium_style"] = medium_style
-_env.filters.update(time=fmt_time, day=fmt_day, when=fmt_when, first_name=_first_name)
+_env.filters.update(time=fmt_time, day=fmt_day, when=fmt_when, weekday=fmt_weekday, daynum=fmt_daynum, first_name=_first_name)
 
 
 class LoginRequired(Exception):
