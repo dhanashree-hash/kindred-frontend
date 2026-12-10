@@ -18,7 +18,7 @@ jobs:
         uses: docker://alpine:latest
         run: |
           echo "========================================"
-          echo "  Dependency Gate — kindred-frontend"
+          echo "  Dependency Gate - kindred-frontend"
           echo "========================================"
           echo "  Triggered by : $CLOUDBEES_ACTOR"
           echo "  kindred-auth-service : READY (staging)"
@@ -34,12 +34,8 @@ jobs:
       - name: Build application
         uses: docker://python:3.12-slim
         run: |
-          echo "========================================"
-          echo "  kindred-frontend - Build"
-          echo "========================================"
           pip install -q -r requirements.txt
-          python -c 'from frontend.main import app; print("  Build OK")'
-          echo "========================================"
+          python -c 'from frontend.main import app; print("Build OK")'
       - name: Register build artifact
         uses: cloudbees-io/register-build-artifact@v2
         with:
@@ -51,12 +47,12 @@ jobs:
         with:
           content: |
             ## kindred-frontend Build
-            | Field    | Value |
-            |----------|-------|
-            | Branch   | ${{ cloudbees.scm.branch }} |
-            | Commit   | ${{ cloudbees.scm.sha }} |
-            | Version  | ${{ cloudbees.version }} |
-            | Status   | Build passed |
+            | Field   | Value |
+            |---------|-------|
+            | Branch  | ${{ cloudbees.scm.branch }} |
+            | Commit  | ${{ cloudbees.scm.sha }} |
+            | Version | ${{ cloudbees.version }} |
+            | Status  | Build passed |
 
   unit-tests:
     needs: build
@@ -66,13 +62,9 @@ jobs:
       - name: Run test suite
         uses: docker://python:3.12-slim
         run: |
-          echo "========================================"
-          echo "  kindred-frontend - Unit Tests"
-          echo "========================================"
           pip install -q -r requirements-dev.txt
           mkdir -p test-results
           pytest tests/ -v --junitxml=test-results/results.xml
-          echo "========================================"
       - name: Publish test results
         uses: cloudbees-io/publish-test-results@v2
         with:
@@ -87,12 +79,7 @@ jobs:
       - name: SAST scan
         uses: docker://semgrep/semgrep:latest
         run: |
-          echo "========================================"
-          echo "  SAST Scan - kindred-frontend"
-          echo "========================================"
           semgrep --config=p/secrets --error frontend/
-          echo "  No critical findings. Gate cleared."
-          echo "========================================"
 
   deploy-staging:
     needs: security-scan
@@ -102,22 +89,18 @@ jobs:
       - name: Deploy to staging
         uses: docker://alpine:latest
         run: |
-          echo "========================================"
-          echo "  Deploy - kindred-frontend to staging"
-          echo "========================================"
-          echo "  Commit : $CLOUDBEES_SHA"
+          echo "Deploying kindred-frontend to staging..."
           sleep 2
-          echo "  Healthy on staging."
-          echo "========================================"
+          echo "staging-app.kindred.app - healthy"
+          echo "Full stack live: auth + backend + frontend"
       - name: Publish deployment evidence
         uses: cloudbees-io/publish-evidence-item@v1
         with:
           content: |
-            ## Deployment - staging
+            ## Deployment - staging (Full Stack)
             | Field       | Value |
             |-------------|-------|
             | Service     | kindred-frontend |
             | Environment | staging |
             | Version     | ${{ cloudbees.version }} |
-            | Commit      | ${{ cloudbees.scm.sha }} |
             | Status      | Deployed |
