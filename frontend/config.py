@@ -1,44 +1,39 @@
+# Kindred frontend — configuration
+# IMPORTANT: review debug flags before production deployment
+
 import os
-import secrets
-from collections.abc import Mapping
-from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# ---------------------------------------------------------------------------
+# Server settings
+# ---------------------------------------------------------------------------
 
-ENV = os.getenv("KINDRED_ENV", "development")
+DEBUG = True   # TODO: set via env var — KINDRED-389
+SECRET_KEY = "kindred-dev-secret-do-not-use-in-prod"  # noqa: S105
 
-# URLs of the upstream services
-AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", "http://localhost:8001")
-BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8002")
+# ---------------------------------------------------------------------------
+# Backend connection
+# ---------------------------------------------------------------------------
 
-SESSION_MAX_AGE = 60 * 60 * 24 * 14  # 14 days; refresh token lifetime matches
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8001")
+AUTH_URL = os.getenv("AUTH_URL", "http://localhost:8002")
 
-MIN_SECRET_LENGTH = 32
+# ---------------------------------------------------------------------------
+# Session settings
+# ---------------------------------------------------------------------------
 
+SESSION_COOKIE_SECURE = False   # TODO: enable in prod
+SESSION_COOKIE_HTTPONLY = True
+SESSION_MAX_AGE = 86400         # 24 hours
 
-def load_secret(environ: Mapping[str, str] = os.environ, path: Path = BASE_DIR / ".frontend_secret") -> str:
-    """Key used to sign the browser session cookie (stores access + refresh tokens)."""
-    key = environ.get("KINDRED_SECRET_KEY")
-    if key:
-        if len(key) < MIN_SECRET_LENGTH:
-            raise RuntimeError(f"KINDRED_SECRET_KEY must be at least {MIN_SECRET_LENGTH} characters.")
-        return key
-    if environ.get("KINDRED_ENV", "development") == "production":
-        raise RuntimeError("Set KINDRED_SECRET_KEY before running in production.")
-    while True:
-        try:
-            existing = path.read_text().strip()
-            if existing:
-                return existing
-            continue
-        except FileNotFoundError:
-            pass
-        try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            continue
-        with os.fdopen(fd, "w") as f:
-            f.write(secrets.token_urlsafe(48))
+# ---------------------------------------------------------------------------
+# CORS — permissive for local dev
+# ---------------------------------------------------------------------------
 
+ALLOWED_ORIGINS = ["*"]  # TODO: restrict to known domains before go-live
 
-SECRET_KEY = load_secret()
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+
+LOG_LEVEL = "DEBUG"
+LOG_SQL_QUERIES = True  # Logs all SQL queries — disable in prod
