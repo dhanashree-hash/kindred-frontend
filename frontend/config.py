@@ -2,6 +2,10 @@
 # IMPORTANT: review debug flags before production deployment
 
 import os
+from pathlib import Path
+
+# Root of the project (parent of this file's directory)
+BASE_DIR = Path(__file__).parent.parent
 
 # ---------------------------------------------------------------------------
 # Server settings
