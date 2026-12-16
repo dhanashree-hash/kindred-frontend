@@ -8,11 +8,17 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent.parent
 
 # ---------------------------------------------------------------------------
+# Environment
+# ---------------------------------------------------------------------------
+
+ENV = os.getenv("ENV", "development")  # development | staging | production
+
+# ---------------------------------------------------------------------------
 # Server settings
 # ---------------------------------------------------------------------------
 
-DEBUG = True   # TODO: set via env var — KINDRED-389
-SECRET_KEY = "kindred-dev-secret-do-not-use-in-prod"  # noqa: S105
+DEBUG = ENV != "production"
+SECRET_KEY = os.getenv("SECRET_KEY", "kindred-dev-secret-do-not-use-in-prod")  # noqa: S105
 
 # ---------------------------------------------------------------------------
 # Backend connection
@@ -20,6 +26,7 @@ SECRET_KEY = "kindred-dev-secret-do-not-use-in-prod"  # noqa: S105
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8001")
 AUTH_URL = os.getenv("AUTH_URL", "http://localhost:8002")
+AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", AUTH_URL)  # alias used by main.py
 
 # ---------------------------------------------------------------------------
 # Session settings
