@@ -24,8 +24,8 @@ SECRET_KEY = os.getenv("SECRET_KEY", "kindred-dev-secret-do-not-use-in-prod")  #
 # Backend connection
 # ---------------------------------------------------------------------------
 
-BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8001")
-AUTH_URL = os.getenv("AUTH_URL", "http://localhost:8002")
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8002")
+AUTH_URL = os.getenv("AUTH_URL", "http://localhost:8001")
 AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", AUTH_URL)  # alias used by main.py
 
 # ---------------------------------------------------------------------------
