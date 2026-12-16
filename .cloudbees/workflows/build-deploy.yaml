@@ -3,6 +3,10 @@ kind: workflow
 name: kindred-frontend-build-deploy
 
 on:
+  push:
+    branches:
+      - main
+      - feature/**
   workflow_dispatch:
     inputs:
       triggered_by:
