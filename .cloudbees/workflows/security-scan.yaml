@@ -18,4 +18,4 @@ jobs:
       - name: SAST scan
         uses: cloudbees-io/sonarqube-bundled-sast-scan-code@v2
         with:
-          language: LANGUAGE_PYTHON
+          language: LANGUAGE_JAVASCRIPT
