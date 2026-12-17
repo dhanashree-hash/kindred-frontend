@@ -1,0 +1,16 @@
+# DEMO ONLY: intentionally insecure IaC for the CloudBees Security Dashboard demo.
+# Not referenced by template.yaml or any deploy workflow. Never deploy this file.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Demo security group that allows SSH from anywhere (Checkov CKV_AWS_24).
+
+Resources:
+  DemoOpenSshSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: DEMO ONLY - SSH open to the internet
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+          Description: SSH from anywhere
