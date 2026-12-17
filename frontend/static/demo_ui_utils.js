@@ -1,5 +1,11 @@
 // DEMO ONLY: intentionally insecure code for security-scan demonstration.
-// Uses Math.random(), a non-cryptographic PRNG, to build a client-side token (Sonar S2245).
-function generateClientToken() {
-  return "kt_" + Math.random().toString(36).substring(2);
+// Opens an external page without rel="noopener", so the new window can access
+// window.opener (Sonar S5148, reverse tabnabbing).
+function openExternalLink(url) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
